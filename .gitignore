@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Project working data
+projects/
+worktrees/
+artifacts/
+reports/
+
+# Logs and OS files
+*.log
+.DS_Store

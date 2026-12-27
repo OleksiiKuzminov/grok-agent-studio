@@ -1,0 +1,20 @@
+{
+  "name": "grok-agent-studio-director-tools",
+  "version": "1.0.0",
+  "description": "Zod-validated tasks.json planner and validator for the grok-agent-studio Director bot",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "plan": "node plan-tasks.mjs",
+    "validate": "node plan-tasks.mjs --validate ../templates/tasks.json"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^2.0.0",
+    "@ai-sdk/openai-compatible": "^1.0.0",
+    "ai": "^5.0.0",
+    "zod": "^4.0.0"
+  }
+}

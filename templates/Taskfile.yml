@@ -1,0 +1,52 @@
+version: '3'
+
+# Copy this file to the project root, next to SPEC.md and tasks.json.
+# Run "task verify" from the project root, or from inside a worktree with:
+#   task -t ../../Taskfile.yml verify
+# Code checks run in the directory you invoke task from (your worktree).
+# Override STUDIO_DIR if director-tools lives somewhere else.
+
+vars:
+  PROJECT_DIR: '{{.TASKFILE_DIR}}'
+  WORK_DIR: '{{.USER_WORKING_DIR}}'
+  STUDIO_DIR: '{{.STUDIO_DIR | default (printf "%s/../../director-tools" .TASKFILE_DIR)}}'
+
+tasks:
+  typecheck:
+    desc: Run TypeScript typecheck
+    dir: '{{.WORK_DIR}}'
+    cmds:
+      - |
+        if [ -f package.json ]; then npm run typecheck --if-present; else echo "No package.json here; skipping typecheck."; fi
+
+  lint:
+    desc: Run linter
+    dir: '{{.WORK_DIR}}'
+    cmds:
+      - |
+        if [ -f package.json ]; then npm run lint --if-present; else echo "No package.json here; skipping lint."; fi
+
+  build:
+    desc: Run production build
+    dir: '{{.WORK_DIR}}'
+    cmds:
+      - |
+        if [ -f package.json ]; then npm run build --if-present; else echo "No package.json here; skipping build."; fi
+
+  test:
+    desc: Run unit and integration tests
+    dir: '{{.WORK_DIR}}'
+    cmds:
+      - |
+        if [ -f package.json ]; then npm test --if-present; else echo "No package.json here; skipping tests."; fi
+
+  verify:meta:
+    desc: Check that SPEC.md exists and tasks.json is a valid studio plan
+    dir: '{{.PROJECT_DIR}}'
+    cmds:
+      - test -f SPEC.md
+      - node "{{.STUDIO_DIR}}/plan-tasks.mjs" --validate tasks.json
+
+  verify:
+    desc: Full studio verification gate before merging a worktree
+    deps: [verify:meta, typecheck, lint, build, test]

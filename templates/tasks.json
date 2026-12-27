@@ -1,0 +1,83 @@
+{
+  "project": "<project-slug>",
+  "spec": "SPEC.md",
+  "updated_at": "",
+  "milestone": "M0",
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "Write SPEC.md and bootstrap repo and worktrees",
+      "owner": "Director",
+      "worktree": "repo",
+      "model_tier": "none",
+      "status": "todo",
+      "depends_on": [],
+      "verify_cmd": "task verify",
+      "acceptance_criteria": [
+        "SPEC.md describes goals, scope and non-goals",
+        "repo and worktrees/backend, worktrees/frontend, worktrees/integrations exist"
+      ],
+      "proof": ""
+    },
+    {
+      "id": "T-002",
+      "title": "Implement the core API endpoints",
+      "owner": "Backend Engineer",
+      "worktree": "worktrees/backend",
+      "model_tier": "strong",
+      "status": "todo",
+      "depends_on": ["T-001"],
+      "verify_cmd": "task verify",
+      "acceptance_criteria": [
+        "Endpoints match the contract in SPEC.md",
+        "Unit tests cover success and error paths"
+      ],
+      "proof": ""
+    },
+    {
+      "id": "T-003",
+      "title": "Build the main UI screen against the API contract",
+      "owner": "Frontend Engineer",
+      "worktree": "worktrees/frontend",
+      "model_tier": "standard",
+      "status": "todo",
+      "depends_on": ["T-001"],
+      "verify_cmd": "task verify",
+      "acceptance_criteria": [
+        "Screen renders loading, empty, error and success states",
+        "Keyboard navigation works for all interactive elements"
+      ],
+      "proof": ""
+    },
+    {
+      "id": "T-004",
+      "title": "Run acceptance tests and record evidence",
+      "owner": "QA Engineer",
+      "worktree": "qa",
+      "model_tier": "standard",
+      "status": "todo",
+      "depends_on": ["T-002", "T-003"],
+      "verify_cmd": "task verify",
+      "acceptance_criteria": [
+        "Every acceptance criterion of T-002 and T-003 is checked",
+        "Report and screenshots are saved under artifacts/qa/"
+      ],
+      "proof": ""
+    },
+    {
+      "id": "T-005",
+      "title": "Profile API latency and frontend bundle size",
+      "owner": "Performance Engineer",
+      "worktree": "perf",
+      "model_tier": "standard",
+      "status": "todo",
+      "depends_on": ["T-002", "T-003"],
+      "verify_cmd": "task verify",
+      "acceptance_criteria": [
+        "p95 latency and bundle size are measured against the SPEC.md budgets",
+        "Report is saved under artifacts/perf/"
+      ],
+      "proof": ""
+    }
+  ]
+}
