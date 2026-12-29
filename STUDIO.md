@@ -67,10 +67,10 @@ Map each tier to the models available in your setup. Keep coordination and small
 
 ## 6. Structured Planner (Director)
 
-`director-tools/` contains `plan-tasks.mjs`, which uses the Vercel AI SDK and Zod to produce a schema-valid `tasks.json`.
+`director-tools/` contains `plan-tasks.mjs`, which uses the Vercel AI SDK and Zod to produce a schema-valid `tasks.json`. Generation uses Grok 4.7 by default and requires `XAI_API_KEY`. Check [provider settings](README.md#configure-the-director) before sending a spec. For a self-contained exercise, [try the release review](README.md#try-a-release-review).
 
 ```bash
-cd director-tools && npm install
+cd director-tools && npm ci --ignore-scripts
 
 # Generate a plan (reads the model API key from the environment)
 node plan-tasks.mjs \
