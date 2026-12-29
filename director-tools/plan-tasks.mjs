@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Director planner: generate a Zod-validated tasks.json, or validate an existing one offline.
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 export const OWNERS = [
@@ -88,8 +89,9 @@ const USAGE = `Usage:
   node plan-tasks.mjs --project <slug> (--prompt "<request>" | --spec <SPEC.md>) [--milestone M1] [--model <model-id>] [--out <tasks.json>]
 
 Environment for generation:
-  PLANNER_PROVIDER   anthropic (default) or openai-compatible
-  PLANNER_MODEL      default model id (default: claude-opus-4-5 for anthropic)
+  PLANNER_PROVIDER   xai (default), anthropic or openai-compatible
+  PLANNER_MODEL      overrides grok-4.7 (xai) or claude-opus-4-5 (anthropic), --model takes priority
+  XAI_API_KEY        required for xai
   ANTHROPIC_API_KEY  required when PLANNER_PROVIDER=anthropic
   OPENAI_API_KEY     required when PLANNER_PROVIDER=openai-compatible
   OPENAI_BASE_URL    optional base URL for an OpenAI-compatible endpoint`;
@@ -129,8 +131,13 @@ function validateFile(file) {
   return true;
 }
 
-async function loadModel(modelId) {
-  const provider = process.env.PLANNER_PROVIDER || 'anthropic';
+export async function loadModel(modelId, provider = process.env.PLANNER_PROVIDER || 'xai') {
+  if (provider === 'xai') {
+    const apiKey = process.env.XAI_API_KEY?.trim();
+    if (!apiKey) throw new Error('Set XAI_API_KEY to use Grok. Offline validation needs no key.');
+    const { createXai } = await import('@ai-sdk/xai');
+    return createXai({ apiKey }).chat(modelId || process.env.PLANNER_MODEL || 'grok-4.7');
+  }
   if (provider === 'anthropic') {
     const { createAnthropic } = await import('@ai-sdk/anthropic');
     return createAnthropic()(modelId || process.env.PLANNER_MODEL || 'claude-opus-4-5');
@@ -145,8 +152,21 @@ async function loadModel(modelId) {
       apiKey: process.env.OPENAI_API_KEY,
     })(model);
   }
-  throw new Error(`Unknown PLANNER_PROVIDER "${provider}". Use anthropic or openai-compatible.`);
+  throw new Error(`Unknown PLANNER_PROVIDER "${provider}". Use xai, anthropic or openai-compatible.`);
 }
+
+export const directorSystem = `You are the Director of a multi-agent software studio (Director, Backend Engineer, Frontend Engineer, Integration Engineer, QA Engineer, Performance Engineer).
+Break the request into an accurate, dependency-ordered tasks.json plan where implementation specialists work in isolated Git worktrees:
+- Backend Engineer -> worktrees/backend
+- Frontend Engineer -> worktrees/frontend
+- Integration Engineer -> worktrees/integrations
+- QA Engineer -> qa
+- Performance Engineer -> perf
+- Director -> repo
+Give each task exactly one owner, a verify_cmd (normally "task verify"), and concrete acceptance_criteria.
+End each milestone with QA Engineer review tasks, and Performance Engineer tasks when performance matters.
+Set model_tier to "strong" for architecture, complex logic, security-sensitive code or hard debugging, "standard" for routine features, tests and scripts, or "none" for pure coordination and merges.
+Set initial status to "todo" and proof to "". Use task ids T-001, T-002, and so on. depends_on may only reference ids in the plan.`;
 
 async function generate(flags) {
   const prompt = typeof flags.prompt === 'string' ? flags.prompt : '';
@@ -169,19 +189,6 @@ async function generate(flags) {
   const { generateObject } = await import('ai');
   const model = await loadModel(modelId);
 
-  const system = `You are the Director of a multi-agent software studio (Director, Backend Engineer, Frontend Engineer, Integration Engineer, QA Engineer, Performance Engineer).
-Break the request into an accurate, dependency-ordered tasks.json plan where implementation specialists work in isolated Git worktrees:
-- Backend Engineer -> worktrees/backend
-- Frontend Engineer -> worktrees/frontend
-- Integration Engineer -> worktrees/integrations
-- QA Engineer -> qa
-- Performance Engineer -> perf
-- Director -> repo
-Give each task exactly one owner, a verify_cmd (normally "task verify"), and concrete acceptance_criteria.
-End each milestone with QA Engineer review tasks, and Performance Engineer tasks when performance matters.
-Set model_tier to "strong" for architecture, complex logic, security-sensitive code or hard debugging, "standard" for routine features, tests and scripts, or "none" for pure coordination and merges.
-Set initial status to "todo" and proof to "". Use task ids T-001, T-002, and so on. depends_on may only reference ids in the plan.`;
-
   const fullPrompt = [
     `Project slug: ${project}`,
     `Milestone: ${milestone}`,
@@ -190,7 +197,7 @@ Set initial status to "todo" and proof to "". Use task ids T-001, T-002, and so 
     prompt ? `Request:\n${prompt}` : 'Generate the milestone task breakdown from the spec above.',
   ].filter(Boolean).join('\n');
 
-  const { object, usage } = await generateObject({ model, schema: PlanSchema, system, prompt: fullPrompt });
+  const { object, usage } = await generateObject({ model, schema: PlanSchema, system: directorSystem, prompt: fullPrompt });
 
   const plan = {
     ...object,
@@ -216,7 +223,7 @@ Set initial status to "todo" and proof to "". Use task ids T-001, T-002, and so 
   }
 }
 
-const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   const flags = parseArgs(process.argv.slice(2));
   if (flags.help || flags.h) {
